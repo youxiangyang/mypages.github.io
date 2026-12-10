@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Curl命令转代码工具</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+        textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            resize: vertical;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .output-container {
+            margin-top: 30px;
+        }
+        .code-output {
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 15px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 10px;
+        }
+        .tab {
+            padding: 10px 20px;
+            background-color: #eee;
+            cursor: pointer;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            border-radius: 4px 4px 0 0;
+            margin-right: 5px;
+        }
+        .tab.active {
+            background-color: #007bff;
+            color: white;
+        }
+        .language-code {
+            display: none;
+        }
+        .language-code.active {
+            display: block;
+        }
+        .examples {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f0f8ff;
+            border-left: 4px solid #007bff;
+            border-radius: 4px;
+        }
+        .examples h3 {
+            margin-top: 0;
+        }
+        .examples ul {
+            padding-left: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Curl命令转代码工具</h1>
+        
+        <div class="input-group">
+            <label for="curlInput">请输入Curl命令:</label>
+            <textarea id="curlInput" rows="6" placeholder="例如: curl -X POST https://example.com/api/data -H 'Content-Type: application/json' -d '{"key": "value"}'"></textarea>
+        </div>
+        
+        <button onclick="convertCurl()">转换代码</button>
+        <button onclick="clearAll()">清空</button>
+        
+        <div class="output-container">
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('python')">Python</div>
+                <div class="tab" onclick="switchTab('javascript')">JavaScript</div>
+                <div class="tab" onclick="switchTab('java')">Java</div>
+                <div class="tab" onclick="switchTab('go')">Go</div>
+            </div>
+            
+            <div id="python" class="language-code active">
+                <pre class="code-output" id="pythonOutput"># Python代码将在这里显示</pre>
+            </div>
+            <div id="javascript" class="language-code">
+                <pre class="code-output" id="javascriptOutput"># JavaScript代码将在这里显示</pre>
+            </div>
+            <div id="java" class="language-code">
+                <pre class="code-output" id="javaOutput"># Java代码将在这里显示</pre>
+            </div>
+            <div id="go" class="language-code">
+                <pre class="code-output" id="goOutput"># Go代码将在这里显示</pre>
+            </div>
+        </div>
+        
+        <div class="examples">
+            <h3>常见Curl命令示例:</h3>
+            <ul>
+                <li><strong>GET请求:</strong> curl https://api.example.com/data</li>
+                <li><strong>POST请求:</strong> curl -X POST https://api.example.com/data -H "Content-Type: application/json" -d '{"name": "test"}'</li>
+                <li><strong>带Cookie请求:</strong> curl -H "Cookie: sessionid=abc123" https://api.example.com/protected</li>
+                <li><strong>文件上传:</strong> curl -F "file=@/path/to/file.txt" https://api.example.com/upload</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let currentTab = 'python';
+        
+        function switchTab(tabName) {
+            // 隐藏所有语言代码块
+            document.querySelectorAll('.language-code').forEach(el => {
+                el.classList.remove('active');
+            });
+            // 移除所有标签的激活状态
+            document.querySelectorAll('.tab').forEach(el => {
+                el.classList.remove('active');
+            });
+            // 显示选定的语言代码块
+            document.getElementById(tabName).classList.add('active');
+            // 设置标签为激活状态
+            event.target.classList.add('active');
+            currentTab = tabName;
+            
+            // 重新执行转换以显示当前语言代码
+            convertCurl();
+        }
+        
+        function convertCurl() {
+            const curlCommand = document.getElementById('curlInput').value.trim();
+            if (!curlCommand) {
+                alert('请输入有效的Curl命令');
+                return;
+            }
+            
+            try {
+                // 解析Curl命令
+                const parsed = parseCurlCommand(curlCommand);
+                
+                // 生成各种语言的代码
+                const pythonCode = generatePythonCode(parsed);
+                const javascriptCode = generateJavaScriptCode(parsed);
+                const javaCode = generateJavaCode(parsed);
+                const goCode = generateGoCode(parsed);
+                
+                // 显示结果
+                document.getElementById('pythonOutput').textContent = pythonCode;
+                document.getElementById('javascriptOutput').textContent = javascriptCode;
+                document.getElementById('javaOutput').textContent = javaCode;
+                document.getElementById('goOutput').textContent = goCode;
+            } catch (error) {
+                alert('解析Curl命令失败: ' + error.message);
+            }
+        }
+        
+        function parseCurlCommand(curlCommand) {
+            // 简化的Curl命令解析器
+            const result = {
+                method: 'GET',
+                url: '',
+                headers: {},
+                data: null,
+                files: {}
+            };
+            
+            // 提取基本URL
+            const urlMatch = curlCommand.match(/['"]?((?:https?|ftp):\/\/[^\s'"]+)['"]?/);
+            if (urlMatch) {
+                result.url = urlMatch[1];
+            }
+            
+            // 提取HTTP方法
+            const methodMatch = curlCommand.match(/-X\s+(\w+)/i);
+            if (methodMatch) {
+                result.method = methodMatch[1].toUpperCase();
+            }
+            
+            // 提取Headers
+            const headerMatches = curlCommand.match(/-H\s+(['"][^'"]*?['"])/g);
+            if (headerMatches) {
+                headerMatches.forEach(header => {
+                    const cleanHeader = header.replace(/^-H\s+/, '').replace(/^['"]|['"]$/g, '');
+                    const colonIndex = cleanHeader.indexOf(':');
+                    if (colonIndex !== -1) {
+                        const key = cleanHeader.substring(0, colonIndex).trim();
+                        const value = cleanHeader.substring(colonIndex + 1).trim();
+                        result.headers[key] = value;
+                    }
+                });
+            }
+            
+            // 提取数据
+            const dataMatch = curlCommand.match(/-d\s+(['"][^'"]*?['"]|--data-binary\s+[^\s]+)/);
+            if (dataMatch) {
+                result.data = dataMatch[1].replace(/^['"]|['"]$/g, '');
+            }
+            
+            // 提取文件上传
+            const fileMatches = curlCommand.match(/-F\s+(['"][^'"]*?['"])/g);
+            if (fileMatches) {
+                fileMatches.forEach(file => {
+                    const cleanFile = file.replace(/^-F\s+/, '').replace(/^['"]|['"]$/g, '');
+                    const equalIndex = cleanFile.indexOf('=');
+                    if (equalIndex !== -1) {
+                        const key = cleanFile.substring(0, equalIndex).trim();
+                        const value = cleanFile.substring(equalIndex + 1).trim();
+                        result.files[key] = value;
+                    }
+                });
+            }
+            
+            return result;
+        }
+        
+        function generatePythonCode(parsed) {
+            let code = '';
+            code += 'import requests\n\n';
+            
+            // 构建headers
+            if (Object.keys(parsed.headers).length > 0) {
+                code += 'headers = {\n';
+                for (const [key, value] of Object.entries(parsed.headers)) {
+                    code += `    '${key}': '${value}',\n`;
+                }
+                code += '}\n\n';
+            } else {
+                code += '# headers = {}\n\n';
+            }
+            
+            // 构建数据
+            if (parsed.data) {
+                try {
+                    // 尝试解析JSON数据
+                    JSON.parse(parsed.data);
+                    code += `data = ${parsed.data}\n\n`;
+                } catch (e) {
+                    // 不是JSON，按字符串处理
+                    code += `data = '''${parsed.data}'''\n\n`;
+                }
+            } else if (Object.keys(parsed.files).length > 0) {
+                code += 'files = {\n';
+                for (const [key, value] of Object.entries(parsed.files)) {
+                    code += `    '${key}': open('${value.replace('@', '')}', 'rb'),\n`;
+                }
+                code += '}\n\n';
+            } else {
+                code += '# data = {}\n\n';
+            }
+            
+            // 构建请求
+            code += 'response = requests.';
+            if (parsed.method === 'GET') {
+                code += 'get';
+            } else if (parsed.method === 'POST') {
+                code += 'post';
+            } else if (parsed.method === 'PUT') {
+                code += 'put';
+            } else if (parsed.method === 'DELETE') {
+                code += 'delete';
+            } else {
+                code += parsed.method.toLowerCase(); // 支持其他方法
+            }
+            
+            code += `('${parsed.url}'`;
+            
+            if (Object.keys(parsed.headers).length > 0) {
+                code += ', headers=headers';
+            }
+            
+            if (parsed.data) {
+                code += ', data=data';
+            } else if (Object.keys(parsed.files).length > 0) {
+                code += ', files=files';
+            }
+            
+            code += ')\n\n';
+            code += 'print(response.status_code)\n';
+            code += 'print(response.text)';
+            
+            return code;
+        }
+        
+        function generateJavaScriptCode(parsed) {
+            let code = '';
+            code += '// 使用fetch API\n';
+            code += 'fetch(\'' + parsed.url + '\', {\n';
+            code += '  method: \'' + parsed.method + '\',\n';
+            
+            if (Object.keys(parsed.headers).length > 0) {
+                code += '  headers: {\n';
+                for (const [key, value] of Object.entries(parsed.headers)) {
+                    code += `    '${key}': '${value}',\n`;
+                }
+                code += '  },\n';
+            }
+            
+            if (parsed.data) {
+                code += '  body: `' + parsed.data + '`\n';
+            }
+            
+            code += '})\n';
+            code += '.then(response => response.text())\n';
+            code += '.then(data => console.log(data))\n';
+            code += '.catch(error => console.error(\'Error:\', error));\n\n';
+            
+            code += '// 或者使用axios (需要先npm install axios)\n';
+            code += '/*\n';
+            code += 'const axios = require(\'axios\');\n\n';
+            code += 'axios({\n';
+            code += '  method: \'' + parsed.method + '\',\n';
+            code += '  url: \'' + parsed.url + '\',\n';
+            
+            if (Object.keys(parsed.headers).length > 0) {
+                code += '  headers: {\n';
+                for (const [key, value] of Object.entries(parsed.headers)) {
+                    code += `    '${key}': '${value}',\n`;
+                }
+                code += '  },\n';
+            }
+            
+            if (parsed.data) {
+                code += '  data: `' + parsed.data + '`\n';
+            }
+            
+            code += '})\n';
+            code += '.then(response => {\n';
+            code += '  console.log(response.data);\n';
+            code += '})\n';
+            code += '.catch(error => {\n';
+            code += '  console.error(error);\n';
+            code += '});\n';
+            code += '*/';
+            
+            return code;
+        }
+        
+        function generateJavaCode(parsed) {
+            let code = '';
+            code += 'import java.io.IOException;\n';
+            code += 'import java.net.URI;\n';
+            code += 'import java.net.http.HttpClient;\n';
+            code += 'import java.net.http.HttpRequest;\n';
+            code += 'import java.net.http.HttpResponse;\n';
+            code += 'import java.util.HashMap;\n';
+            code += 'import java.util.Map;\n\n';
+            
+            code += 'public class CurlConverter {\n';
+            code += '    public static void main(String[] args) throws IOException, InterruptedException {\n';
+            code += '        HttpClient client = HttpClient.newHttpClient();\n';
+            code += '        HttpRequest.Builder requestBuilder = HttpRequest.newBuilder()\n';
+            code += '                .uri(URI.create("' + parsed.url + '"));\n\n';
+            
+            // 添加headers
+            if (Object.keys(parsed.headers).length > 0) {
+                for (const [key, value] of Object.entries(parsed.headers)) {
+                    code += '        requestBuilder.header("' + key + '", "' + value + '");\n';
+                }
+                code += '\n';
+            }
+            
+            // 添加请求体
+            if (parsed.data) {
+                code += '        HttpRequest request = requestBuilder\n';
+                code += '                .method("' + parsed.method + '", HttpRequest.BodyPublishers.ofString("' + parsed.data.replace(/"/g, '\\"') + '"))\n';
+                code += '                .build();\n';
+            } else {
+                code += '        HttpRequest request = requestBuilder.' + parsed.method.toLowerCase() + '().build();\n';
+            }
+            
+            code += '\n';
+            code += '        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());\n';
+            code += '        System.out.println(response.statusCode());\n';
+            code += '        System.out.println(response.body());\n';
+            code += '    }\n';
+            code += '}';
+            
+            return code;
+        }
+        
+        function generateGoCode(parsed) {
+            let code = '';
+            code += 'package main\n\n';
+            code += 'import (\n';
+            code += '    "fmt"\n';
+            code += '    "io/ioutil"\n';
+            code += '    "net/http"\n';
+            code += '    "strings"\n';
+            code += ')\n\n';
+            
+            code += 'func main() {\n';
+            code += '    url := "' + parsed.url + '"\n';
+            code += '    method := "' + parsed.method + '"\n\n';
+            
+            if (parsed.data) {
+                code += '    payload := strings.NewReader(`' + parsed.data + '`)\n\n';
+            }
+            
+            code += '    client := &http.Client{}\n';
+            if (parsed.data) {
+                code += '    req, err := http.NewRequest(method, url, payload)\n';
+            } else {
+                code += '    req, err := http.NewRequest(method, url, nil)\n';
+            }
+            code += '    \n';
+            code += '    if err != nil {\n';
+            code += '        fmt.Println(err)\n';
+            code += '        return\n';
+            code += '    }\n\n';
+            
+            // 添加headers
+            if (Object.keys(parsed.headers).length > 0) {
+                for (const [key, value] of Object.entries(parsed.headers)) {
+                    code += '    req.Header.Add("' + key + '", "' + value + '")\n';
+                }
+                code += '\n';
+            }
+            
+            code += '    res, err := client.Do(req)\n';
+            code += '    if err != nil {\n';
+            code += '        fmt.Println(err)\n';
+            code += '        return\n';
+            code += '    }\n';
+            code += '    defer res.Body.Close()\n\n';
+            
+            code += '    body, err := ioutil.ReadAll(res.Body)\n';
+            code += '    if err != nil {\n';
+            code += '        fmt.Println(err)\n';
+            code += '        return\n';
+            code += '    }\n';
+            code += '    fmt.Println(res.Status)\n';
+            code += '    fmt.Println(string(body))\n';
+            code += '}';
+            
+            return code;
+        }
+        
+        function clearAll() {
+            document.getElementById('curlInput').value = '';
+            document.getElementById('pythonOutput').textContent = '# Python代码将在这里显示';
+            document.getElementById('javascriptOutput').textContent = '# JavaScript代码将在这里显示';
+            document.getElementById('javaOutput').textContent = '# Java代码将在这里显示';
+            document.getElementById('goOutput').textContent = '# Go代码将在这里显示';
+        }
+        
+        // 页面加载完成后绑定回车事件
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('curlInput').addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && e.ctrlKey) {
+                    convertCurl();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+
+
+

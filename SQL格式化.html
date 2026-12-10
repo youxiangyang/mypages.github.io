@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL格式化工具</title>
+    <script src="../static/js/sql-formatter.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .input-container, .output-container {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: monospace;
+            resize: vertical;
+            font-size: 14px;
+        }
+        
+        .button-group {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        #clearBtn {
+            background-color: #e74c3c;
+        }
+        
+        #clearBtn:hover {
+            background-color: #c0392b;
+        }
+        
+        #copyBtn {
+            background-color: #2ecc71;
+        }
+        
+        #copyBtn:hover {
+            background-color: #27ae60;
+        }
+        
+        #formatBtn {
+            background-color: #9b59b6;
+        }
+        
+        #formatBtn:hover {
+            background-color: #8e44ad;
+        }
+        
+        .info-text {
+            color: #777;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>SQL格式化工具</h1>
+        
+        <div class="input-container">
+            <label for="sqlInput">原始SQL:</label>
+            <textarea id="sqlInput" placeholder="请输入您的SQL语句...">SELECT u.id,u.name,u.email,p.title,p.content FROM users u JOIN posts p ON u.id=p.user_id WHERE u.status='active' AND p.created_at>'2023-01-01' ORDER BY p.created_at DESC LIMIT 10;</textarea>
+            <p class="info-text">提示：可以粘贴任意SQL语句进行格式化</p>
+        </div>
+        
+        <div class="button-group">
+            <button id="formatBtn">格式化SQL</button>
+            <button id="clearBtn">清空输入</button>
+            <button id="copyBtn">复制结果</button>
+        </div>
+        
+        <div class="output-container">
+            <label for="sqlOutput">格式化后SQL:</label>
+            <textarea id="sqlOutput" readonly></textarea>
+            <p class="info-text">提示：格式化后的SQL会显示在此处，点击"复制结果"按钮可复制到剪贴板</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const sqlInput = document.getElementById('sqlInput');
+            const sqlOutput = document.getElementById('sqlOutput');
+            const formatBtn = document.getElementById('formatBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const copyBtn = document.getElementById('copyBtn');
+            
+            // 格式化SQL
+            formatBtn.addEventListener('click', function() {
+                const inputSql = sqlInput.value.trim();
+                if (!inputSql) {
+                    alert('请输入SQL语句');
+                    return;
+                }
+                
+                try {
+                    const formattedSql = sqlFormatter.format(inputSql);
+                    sqlOutput.value = formattedSql;
+                } catch (error) {
+                    alert('SQL格式错误: ' + error.message);
+                }
+            });
+            
+            // 清空输入
+            clearBtn.addEventListener('click', function() {
+                sqlInput.value = '';
+                sqlOutput.value = '';
+            });
+            
+            // 复制结果
+            copyBtn.addEventListener('click', function() {
+                if (!sqlOutput.value) {
+                    alert('没有可复制的内容');
+                    return;
+                }
+                
+                sqlOutput.select();
+                document.execCommand('copy');
+                alert('格式化后的SQL已复制到剪贴板');
+            });
+            
+            // 页面加载时自动格式化示例SQL
+            window.onload = function() {
+                formatBtn.click();
+            };
+        });
+    </script>
+</body>
+</html>
+
+

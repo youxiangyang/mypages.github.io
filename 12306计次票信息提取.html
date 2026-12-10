@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>12306 JSON 出行记录转换器</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", sans-serif;
+    background: #f0f2f5;
+    margin: 0; padding: 30px;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+  h2 { color: #2c3e50; text-align: center; margin-bottom: 5px; }
+  .subtitle { text-align: center; color: #888; font-size: 13px; margin-bottom: 20px; }
+  .panels { display: flex; gap: 16px; }
+  .panel { flex: 1; display: flex; flex-direction: column; }
+  .panel label {
+    font-weight: bold; color: #34495e;
+    margin-bottom: 8px; font-size: 15px;
+  }
+  textarea {
+    flex: 1;
+    width: 100%;
+    min-height: 380px;
+    padding: 12px;
+    border: 1px solid #ccd0d5;
+    border-radius: 8px;
+    font-family: Consolas, "Microsoft YaHei", monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    resize: vertical;
+    outline: none;
+    background: #fff;
+    transition: border-color .2s;
+  }
+  textarea:focus { border-color: #3498db; }
+  #output { background: #fffbe6; color: #2c3e50; }
+  .btn-bar { text-align: center; margin: 18px 0; }
+  button {
+    padding: 10px 36px;
+    font-size: 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    margin: 0 8px;
+    color: #fff;
+    background: #3498db;
+    transition: background .2s;
+  }
+  button:hover { background: #2d82c0; }
+  .btn-copy { background: #27ae60; }
+  .btn-copy:hover { background: #219450; }
+  .btn-clear { background: #95a5a6; }
+  .btn-clear:hover { background: #7f8c8d; }
+  #status {
+    text-align: center; margin-top: 10px;
+    font-size: 14px; min-height: 20px;
+  }
+  .ok  { color: #27ae60; }
+  .err { color: #e74c3c; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>🚄 12306 JSON 出行记录转换器</h2>
+  <div class="subtitle">粘贴 JSON 数据 → 转换为「乘车日期 车次 始发站-&gt;终点站」，按乘车日期及发车时间升序排列</div>
+
+  <div class="panels">
+    <div class="panel">
+      <label>📥 输入（JSON 数据）</label>
+      <textarea id="input" placeholder='在此粘贴 JSON 数据，例如：
+{
+  "status": true,
+  "data": [
+    {
+      "trainDate": "20261209",
+      "boardTrainCode": "C2610",
+      "fromStationName": "天津西",
+      "startTime": "0813",
+      "toStationName": "北京南",
+      ...
+    }
+  ]
+}'></textarea>
+    </div>
+    <div class="panel">
+      <label>📤 输出（出行记录）</label>
+      <textarea id="output" readonly placeholder="转换结果将显示在这里..."></textarea>
+    </div>
+  </div>
+
+  <div class="btn-bar">
+    <button onclick="convert()">⚡ 转换</button>
+    <button class="btn-copy" onclick="copyOutput()">📋 复制结果</button>
+    <button class="btn-clear" onclick="clearAll()">🗑️ 清空</button>
+  </div>
+  <div id="status"></div>
+</div>
+
+<script>
+function convert() {
+  const input  = document.getElementById('input').value.trim();
+  const output = document.getElementById('output');
+  const status = document.getElementById('status');
+  status.className = ''; status.textContent = '';
+
+  if (!input) {
+    status.textContent = '⚠️ 请先输入 JSON 数据';
+    status.className = 'err';
+    return;
+  }
+
+  // 解析 JSON
+  let obj;
+  try {
+    obj = JSON.parse(input);
+  } catch (e) {
+    status.textContent = '❌ JSON 解析失败：' + e.message;
+    status.className = 'err';
+    return;
+  }
+
+  // 兼容多种结构：data 为数组，或 data.result 为数组
+  let records = [];
+  if (Array.isArray(obj.data)) {
+    records = obj.data;
+  } else if (obj.data && Array.isArray(obj.data.result)) {
+    records = obj.data.result;
+  } else if (Array.isArray(obj)) {
+    records = obj;
+  } else {
+    status.textContent = '❌ 未找到行程数据（缺少 data 数组）';
+    status.className = 'err';
+    return;
+  }
+
+  if (records.length === 0) {
+    status.textContent = '⚠️ data 数组为空';
+    status.className = 'err';
+    return;
+  }
+
+  // 过滤出含必要字段的记录
+  records = records.filter(r => r.trainDate && r.boardTrainCode);
+
+  // 排序：先按乘车日期，再按发车时间（升序）
+  records.sort((a, b) =>
+    ((a.trainDate + (a.startTime || '')).localeCompare(b.trainDate + (b.startTime || '')))
+  );
+
+  // 格式化日期 20261209 -> 2026-12-09
+  const fmtDate = d => d.length === 8 ? `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}` : d;
+
+  // 拼接输出行
+  const lines = records.map(r =>
+    `${fmtDate(r.trainDate)}  ${r.boardTrainCode}  ${r.fromStationName || '?'}->${r.toStationName || '?'}`
+  );
+
+  output.value = lines.join('\n');
+  status.textContent = `✅ 转换成功，共 ${lines.length} 条出行记录`;
+  status.className = 'ok';
+}
+
+function copyOutput() {
+  const output = document.getElementById('output');
+  const status = document.getElementById('status');
+  if (!output.value) {
+    status.textContent = '⚠️ 没有可复制的内容';
+    status.className = 'err';
+    return;
+  }
+  navigator.clipboard.writeText(output.value).then(() => {
+    status.textContent = '📋 已复制到剪贴板';
+    status.className = 'ok';
+  }).catch(() => {
+    // 兼容不支持 clipboard API 的环境
+    output.removeAttribute('readonly');
+    output.select();
+    document.execCommand('copy');
+    output.setAttribute('readonly', '');
+    status.textContent = '📋 已复制到剪贴板';
+    status.className = 'ok';
+  });
+}
+
+function clearAll() {
+  document.getElementById('input').value = '';
+  document.getElementById('output').value = '';
+  const status = document.getElementById('status');
+  status.textContent = ''; status.className = '';
+}
+</script>
+</body>
+</html>

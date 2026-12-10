@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Git 常用命令 · 极简</title>
+    <style>
+        /* 极简基调：大量留白、无装饰、干净字体、柔和对比 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #fafafa;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            line-height: 1.6;
+            color: #222;
+            padding: 3rem 1.5rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 主容器：宽屏限制 + 呼吸感 */
+        .container {
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* 标题区域 — 只保留必要的层级 */
+        header {
+            margin-bottom: 3.5rem;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+            padding-bottom: 1.25rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 400;
+            letter-spacing: -0.02em;
+            color: #111;
+            margin-bottom: 0.25rem;
+        }
+
+        .subhead {
+            font-size: 0.95rem;
+            color: #666;
+            font-weight: 350;
+        }
+
+        /* 网格布局：自适应卡片式，但极简 —— 无边框阴影，仅靠间距和背景微差 */
+        .command-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem 2.5rem;
+            margin-bottom: 3rem;
+        }
+
+        /* 每个分类卡片：透明背景 + 底部细线 或 无边框？为了极简但可区分，用极浅的米白背景 */
+        .category {
+            background: #ffffff;
+            border-radius: 0;
+            padding: 0;
+            box-shadow: none;
+            border-bottom: 1px solid #eaeaea;
+            padding-bottom: 1.25rem;
+        }
+
+        /* 分类标题 — 克制、小号、灰色 */
+        .category h2 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #888;
+            font-weight: 500;
+            margin-bottom: 1.2rem;
+            border-left: 2px solid #ccc;
+            padding-left: 0.75rem;
+        }
+
+        /* 命令列表 */
+        .command-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .command-item {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        /* 命令本身 — 等宽字体，清晰但不突兀 */
+        .cmd {
+            font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+            font-size: 0.9rem;
+            background: #f5f5f5;
+            color: #1a1a1a;
+            padding: 0.3rem 0.6rem;
+            border-radius: 0;
+            display: inline-block;
+            margin-bottom: 0.2rem;
+            letter-spacing: -0.01em;
+            font-weight: 450;
+            line-height: 1.4;
+            border-left: 2px solid #d0d0d0; /* 极简强调 */
+        }
+
+        /* 命令描述 — 轻描淡写 */
+        .desc {
+            font-size: 0.85rem;
+            color: #555;
+            padding-left: 0.2rem;
+            font-weight: 350;
+        }
+
+        /* 可选备注或小提示，不额外添加花哨元素 */
+        .note {
+            font-size: 0.75rem;
+            color: #999;
+            margin-top: 0.1rem;
+            font-style: normal;
+        }
+
+        /* 脚注 / 页脚 — 非常含蓄 */
+        footer {
+            margin-top: 3rem;
+            text-align: center;
+            color: #aaa;
+            font-size: 0.75rem;
+            border-top: 1px solid #eaeaea;
+            padding-top: 2rem;
+        }
+
+        footer a {
+            color: #888;
+            text-decoration: none;
+            border-bottom: 1px dotted #ccc;
+        }
+
+        footer a:hover {
+            color: #222;
+            border-bottom-color: #888;
+        }
+
+        /* 响应式微调 */
+        @media (max-width: 600px) {
+            body {
+                padding: 2rem 1rem;
+            }
+            h1 {
+                font-size: 1.75rem;
+            }
+            .command-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+            .cmd {
+                font-size: 0.85rem;
+                word-break: break-word;
+            }
+        }
+
+        /* 选中文字无装饰，保持干净 */
+        ::selection {
+            background: #e0e0e0;
+            color: #111;
+        }
+
+        /* 滚动条极简化（可选） */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #fafafa;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ddd;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #bbb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Git 常用命令</h1>
+            <div class="subhead">极简速查 · 日常必备</div>
+        </header>
+
+        <!-- 网格布局：每个分类作为一个块，极简呈现 -->
+        <div class="command-grid">
+
+            <!-- 1. 初始化与配置 -->
+            <div class="category">
+                <h2>初始化 & 配置</h2>
+                <ul class="command-list">
+                    <li class="command-item">
+                        <span class="cmd">git init</span>
+                        <span class="desc">初始化新仓库</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git config --global user.name "名字"</span>
+                        <span class="desc">设置全局用户名</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git config --global user.email "邮箱"</span>
+                        <span class="desc">设置全局邮箱</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git config --list</span>
+                        <span class="desc">查看当前配置</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 2. 基本工作流 (添加/提交/状态) -->
+            <div class="category">
+                <h2>基本工作流</h2>
+                <ul class="command-list">
+                    <li class="command-item">
+                        <span class="cmd">git status</span>
+                        <span class="desc">查看工作区状态</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git add &lt;文件&gt;</span>
+                        <span class="desc">添加指定文件到暂存区</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git add .</span>
+                        <span class="desc">添加所有变更到暂存区</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git commit -m "信息"</span>
+                        <span class="desc">提交暂存区</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git commit -am "信息"</span>
+                        <span class="desc">添加并提交已跟踪文件</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 3. 分支与切换 -->
+            <div class="category">
+                <h2>分支 & 切换</h2>
+                <ul class="command-list">
+                    <li class="command-item">
+                        <span class="cmd">git branch</span>
+                        <span class="desc">列出本地分支</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git branch &lt;分支名&gt;</span>
+                        <span class="desc">创建新分支</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git checkout &lt;分支名&gt;</span>
+                        <span class="desc">切换分支</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git checkout -b &lt;分支名&gt;</span>
+                        <span class="desc">创建并切换到新分支</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git switch &lt;分支名&gt;</span>
+                        <span class="desc">切换分支 (更现代)</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git merge &lt;分支名&gt;</span>
+                        <span class="desc">合并分支到当前分支</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 4. 远程同步 -->
+            <div class="category">
+                <h2>远程同步</h2>
+                <ul class="command-list">
+                    <li class="command-item">
+                        <span class="cmd">git remote -v</span>
+                        <span class="desc">查看远程仓库地址</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git remote add origin &lt;url&gt;</span>
+                        <span class="desc">添加远程仓库</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git fetch</span>
+                        <span class="desc">获取远程更新 (不合并)</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git pull</span>
+                        <span class="desc">拉取并合并远程更新</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git push -u origin &lt;分支&gt;</span>
+                        <span class="desc">推送并建立追踪</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git push</span>
+                        <span class="desc">推送当前分支到远程</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 5. 查看历史与差异 -->
+            <div class="category">
+                <h2>历史 & 差异</h2>
+                <ul class="command-list">
+                    <li class="command-item">
+                        <span class="cmd">git log --oneline</span>
+                        <span class="desc">简洁的一行日志</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git log --graph --oneline --all</span>
+                        <span class="desc">图形化分支历史</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git diff</span>
+                        <span class="desc">工作区与暂存区差异</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git diff --staged</span>
+                        <span class="desc">暂存区与最后一次提交差异</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git show &lt;commit&gt;</span>
+                        <span class="desc">显示某次提交详情</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 6. 撤销与回退 -->
+            <div class="category">
+                <h2>撤销 & 回退</h2>
+                <ul class="command-list">
+                    <li class="command-item">
+                        <span class="cmd">git restore &lt;文件&gt;</span>
+                        <span class="desc">撤销工作区修改</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git restore --staged &lt;文件&gt;</span>
+                        <span class="desc">取消暂存</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git reset --soft HEAD~1</span>
+                        <span class="desc">撤销上次commit，保留修改</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git reset --hard HEAD</span>
+                        <span class="desc">丢弃所有未提交修改</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git revert &lt;commit&gt;</span>
+                        <span class="desc">创建一个撤销提交</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 7. 储藏 (Stash) 极常用 -->
+            <div class="category">
+                <h2>储藏 (Stash)</h2>
+                <ul class="command-list">
+                    <li class="command-item">
+                        <span class="cmd">git stash</span>
+                        <span class="desc">储藏当前修改</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git stash list</span>
+                        <span class="desc">查看储藏列表</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git stash pop</span>
+                        <span class="desc">恢复最近储藏并删除</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git stash apply</span>
+                        <span class="desc">恢复储藏但不删除</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git stash drop</span>
+                        <span class="desc">删除最近储藏</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 8. 标签与清理 (轻量补充) -->
+            <div class="category">
+                <h2>标签 & 清理</h2>
+                <ul class="command-list">
+                    <li class="command-item">
+                        <span class="cmd">git tag</span>
+                        <span class="desc">列出所有标签</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git tag v1.0.0</span>
+                        <span class="desc">创建轻量标签</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git tag -a v1.0.0 -m "说明"</span>
+                        <span class="desc">创建附注标签</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git clean -fd</span>
+                        <span class="desc">删除未跟踪文件和目录</span>
+                    </li>
+                    <li class="command-item">
+                        <span class="cmd">git gc</span>
+                        <span class="desc">优化仓库 (垃圾回收)</span>
+                    </li>
+                </ul>
+            </div>
+
+        </div> <!-- .command-grid -->
+
+        <footer>
+            <p>极简 · 常用命令速查 · 持续迭代</p>
+        </footer>
+    </div>
+</body>
+</html>

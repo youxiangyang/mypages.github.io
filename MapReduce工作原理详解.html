@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MapReduce工作原理详解</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 30px 0;
+            background: linear-gradient(135deg, #1a73e8, #0d47a1);
+            color: white;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+        
+        .main-content {
+            flex: 3;
+            min-width: 300px;
+        }
+        
+        .sidebar {
+            flex: 1;
+            min-width: 250px;
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            border-left: 5px solid #1a73e8;
+        }
+        
+        .card-title {
+            font-size: 1.5rem;
+            color: #1a73e8;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .card-title i {
+            margin-right: 10px;
+        }
+        
+        .accordion {
+            margin-bottom: 20px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+        }
+        
+        .accordion-header {
+            background-color: #1a73e8;
+            color: white;
+            padding: 18px 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+        
+        .accordion-header:hover {
+            background-color: #0d62d9;
+        }
+        
+        .accordion-header.active {
+            background-color: #0d47a1;
+        }
+        
+        .accordion-content {
+            padding: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out, padding 0.3s ease-out;
+            background-color: white;
+        }
+        
+        .accordion-content.active {
+            padding: 25px;
+            max-height: 2000px;
+        }
+        
+        .example-box {
+            background-color: #f0f7ff;
+            border-left: 4px solid #4caf50;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .example-title {
+            color: #2e7d32;
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .example-title i {
+            margin-right: 8px;
+        }
+        
+        .process-diagram {
+            text-align: center;
+            margin: 30px 0;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 10px;
+        }
+        
+        .process-step {
+            display: inline-block;
+            width: 150px;
+            margin: 0 15px;
+            vertical-align: top;
+        }
+        
+        .step-icon {
+            width: 70px;
+            height: 70px;
+            background-color: #1a73e8;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 1.8rem;
+        }
+        
+        .step-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #1a73e8;
+        }
+        
+        .step-arrow {
+            display: inline-block;
+            font-size: 2rem;
+            color: #1a73e8;
+            vertical-align: top;
+            margin-top: 25px;
+        }
+        
+        .key-points {
+            list-style-type: none;
+            margin: 20px 0;
+        }
+        
+        .key-points li {
+            padding: 10px 0 10px 35px;
+            position: relative;
+        }
+        
+        .key-points li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            top: 10px;
+            width: 25px;
+            height: 25px;
+            background-color: #4caf50;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .highlight {
+            background-color: #fff9c4;
+            padding: 3px 6px;
+            border-radius: 3px;
+            font-weight: 600;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+            color: #666;
+            border-top: 1px solid #ddd;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .process-step {
+                display: block;
+                width: 100%;
+                margin: 20px 0;
+            }
+            
+            .step-arrow {
+                display: block;
+                transform: rotate(90deg);
+                margin: 10px auto;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>MapReduce工作原理详解</h1>
+        <p class="subtitle">一种用于大规模数据处理的编程模型，由Google提出，现已成为大数据处理的核心技术</p>
+    </header>
+    
+    <div class="container">
+        <main class="main-content">
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-lightbulb"></i> MapReduce核心思想</h2>
+                <p>MapReduce的核心思想是"分而治之"，将大规模数据集的处理分解为两个主要阶段：<span class="highlight">Map（映射）</span>和<span class="highlight">Reduce（归约）</span>。通过将计算任务分布到大量普通计算机上并行处理，实现对海量数据的高效处理。</p>
+                
+                <div class="example-box">
+                    <div class="example-title"><i class="fas fa-code"></i> 直观比喻</div>
+                    <p>想象一下，你需要统计一个大型图书馆中所有书籍的单词出现频率：</p>
+                    <ol>
+                        <li>将图书馆分成多个区域（<strong>分片</strong>）</li>
+                        <li>让不同的人分别统计各自区域的单词（<strong>Map阶段</strong>）</li>
+                        <li>将所有人的统计结果收集起来（<strong>Shuffle阶段</strong>）</li>
+                        <li>合并相同单词的计数（<strong>Reduce阶段</strong>）</li>
+                    </ol>
+                    <p>这就是MapReduce的基本思想！</p>
+                </div>
+            </div>
+            
+            <div class="accordion">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span><i class="fas fa-project-diagram"></i> MapReduce整体架构</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="accordion-content">
+                    <p>MapReduce框架由以下几个核心组件组成：</p>
+                    
+                    <div class="process-diagram">
+                        <div class="process-step">
+                            <div class="step-icon"><i class="fas fa-user"></i></div>
+                            <div class="step-title">客户端</div>
+                            <p>提交MapReduce任务</p>
+                        </div>
+                        
+                        <div class="step-arrow"><i class="fas fa-arrow-right"></i></div>
+                        
+                        <div class="process-step">
+                            <div class="step-icon"><i class="fas fa-server"></i></div>
+                            <div class="step-title">JobTracker</div>
+                            <p>主节点，调度任务</p>
+                        </div>
+                        
+                        <div class="step-arrow"><i class="fas fa-arrow-right"></i></div>
+                        
+                        <div class="process-step">
+                            <div class="step-icon"><i class="fas fa-hdd"></i></div>
+                            <div class="step-title">TaskTracker</div>
+                            <p>从节点，执行任务</p>
+                        </div>
+                        
+                        <div class="step-arrow"><i class="fas fa-arrow-right"></i></div>
+                        
+                        <div class="process-step">
+                            <div class="step-icon"><i class="fas fa-database"></i></div>
+                            <div class="step-title">HDFS</div>
+                            <p>分布式文件系统</p>
+                        </div>
+                    </div>
+                    
+                    <p>在Hadoop的MapReduce实现中，<strong>JobTracker</strong>负责资源管理和作业调度，<strong>TaskTracker</strong>负责执行具体的Map和Reduce任务，<strong>HDFS</strong>用于存储输入数据和输出结果。</p>
+                </div>
+            </div>
+            
+            <div class="accordion">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span><i class="fas fa-map"></i> Map阶段详解</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="accordion-content">
+                    <p>Map阶段是MapReduce的第一个阶段，主要功能是将输入数据转换为键值对(key-value pairs)。</p>
+                    
+                    <h3>Map阶段工作流程：</h3>
+                    <ol>
+                        <li><strong>输入分片</strong>：输入数据被自动分割成固定大小的分片（split），每个分片由一个Map任务处理</li>
+                        <li><strong>Map函数执行</strong>：对每个分片，Map函数逐行处理数据，生成中间键值对</li>
+                        <li><strong>输出</strong>：Map任务将中间结果写入本地磁盘</li>
+                    </ol>
+                    
+                    <div class="example-box">
+                        <div class="example-title"><i class="fas fa-code"></i> 示例：单词计数Map函数</div>
+                        <p><strong>输入</strong>：文本行，如 "hello world hello"</p>
+                        <p><strong>Map函数处理</strong>：将每行文本拆分为单词，为每个单词输出(单词, 1)</p>
+                        <p><strong>输出</strong>：("hello", 1), ("world", 1), ("hello", 1)</p>
+                    </div>
+                    
+                    <p>Map任务在数据所在节点上执行，遵循"数据本地性"原则，减少网络传输开销。</p>
+                </div>
+            </div>
+            
+            <div class="accordion">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span><i class="fas fa-random"></i> Shuffle阶段详解</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="accordion-content">
+                    <p>Shuffle阶段是MapReduce中最复杂的部分，负责将Map任务的输出传输到Reduce任务，并按key进行排序和分组。</p>
+                    
+                    <h3>Shuffle阶段主要步骤：</h3>
+                    <ol>
+                        <li><strong>分区(Partitioning)</strong>：Map输出的键值对根据key被分配到不同的分区，每个分区对应一个Reduce任务</li>
+                        <li><strong>排序(Sorting)</strong>：每个分区内的键值对按键排序</li>
+                        <li><strong>溢写(Spill)</strong>：当内存缓冲区满时，将数据写入磁盘</li>
+                        <li><strong>合并(Merge)</strong>：将多个溢写文件合并为一个大文件</li>
+                        <li><strong>获取(Fetch)</strong>：Reduce任务从各个Map任务获取属于自己的分区数据</li>
+                    </ol>
+                    
+                    <div class="example-box">
+                        <div class="example-title"><i class="fas fa-code"></i> Shuffle阶段示例</div>
+                        <p>假设有2个Map任务和2个Reduce任务：</p>
+                        <p><strong>Map1输出</strong>：("apple", 1), ("banana", 1), ("apple", 1)</p>
+                        <p><strong>Map2输出</strong>：("apple", 1), ("cherry", 1), ("banana", 1)</p>
+                        <p><strong>分区后</strong>：假设"apple"和"banana"归Reduce1，"cherry"归Reduce2</p>
+                        <p><strong>Reduce1获取的数据</strong>：("apple", [1,1,1]), ("banana", [1,1])</p>
+                        <p><strong>Reduce2获取的数据</strong>：("cherry", [1])</p>
+                    </div>
+                    
+                    <p>Shuffle阶段是MapReduce性能的关键，优化Shuffle可以显著提高作业执行效率。</p>
+                </div>
+            </div>
+            
+            <div class="accordion">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span><i class="fas fa-layer-group"></i> Reduce阶段详解</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="accordion-content">
+                    <p>Reduce阶段是MapReduce的最后一个阶段，对Shuffle阶段输出的已分组数据执行归约操作，生成最终结果。</p>
+                    
+                    <h3>Reduce阶段工作流程：</h3>
+                    <ol>
+                        <li><strong>数据合并</strong>：从所有Map任务获取属于自己分区的数据</li>
+                        <li><strong>二次排序</strong>：对不同Map任务来的相同key的数据进行合并排序</li>
+                        <li><strong>Reduce函数执行</strong>：对每个key及其对应的value列表执行Reduce函数</li>
+                        <li><strong>输出</strong>：将最终结果写入HDFS</li>
+                    </ol>
+                    
+                    <div class="example-box">
+                        <div class="example-title"><i class="fas fa-code"></i> 示例：单词计数Reduce函数</div>
+                        <p><strong>Reduce输入</strong>：("apple", [1, 1, 1])</p>
+                        <p><strong>Reduce函数处理</strong>：对值列表求和，1+1+1=3</p>
+                        <p><strong>Reduce输出</strong>：("apple", 3)</p>
+                    </div>
+                    
+                    <p>Reduce任务的数量可以手动设置，通常根据数据量和集群资源进行调整。</p>
+                </div>
+            </div>
+            
+            <div class="accordion">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span><i class="fas fa-cogs"></i> MapReduce工作流程全貌</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="accordion-content">
+                    <p>完整的MapReduce作业执行包含以下步骤：</p>
+                    
+                    <div class="process-diagram">
+                        <div class="process-step">
+                            <div class="step-icon">1</div>
+                            <div class="step-title">输入分片</div>
+                            <p>将输入数据分割成多个分片</p>
+                        </div>
+                        
+                        <div class="step-arrow"><i class="fas fa-arrow-right"></i></div>
+                        
+                        <div class="process-step">
+                            <div class="step-icon">2</div>
+                            <div class="step-title">Map阶段</div>
+                            <p>并行处理分片，生成键值对</p>
+                        </div>
+                        
+                        <div class="step-arrow"><i class="fas fa-arrow-right"></i></div>
+                        
+                        <div class="process-step">
+                            <div class="step-icon">3</div>
+                            <div class="step-title">Shuffle</div>
+                            <p>传输、排序、分组数据</p>
+                        </div>
+                        
+                        <div class="step-arrow"><i class="fas fa-arrow-right"></i></div>
+                        
+                        <div class="process-step">
+                            <div class="step-icon">4</div>
+                            <div class="step-title">Reduce阶段</div>
+                            <p>归约处理，生成结果</p>
+                        </div>
+                        
+                        <div class="step-arrow"><i class="fas fa-arrow-right"></i></div>
+                        
+                        <div class="process-step">
+                            <div class="step-icon">5</div>
+                            <div class="step-title">输出</div>
+                            <p>将结果写入分布式文件系统</p>
+                        </div>
+                    </div>
+                    
+                    <h3>容错机制：</h3>
+                    <ul class="key-points">
+                        <li><strong>任务重试</strong>：失败的Map/Reduce任务会被重新调度执行</li>
+                        <li><strong>推测执行</strong>：对执行慢的任务启动备份任务，取先完成的结果</li>
+                        <li><strong>数据可靠性</strong>：中间数据存储在本地磁盘，最终结果存储在HDFS</li>
+                    </ul>
+                </div>
+            </div>
+        </main>
+        
+        <aside class="sidebar">
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-star"></i> 核心特点</h2>
+                <ul class="key-points">
+                    <li><strong>易于编程</strong>：用户只需关注Map和Reduce函数逻辑</li>
+                    <li><strong>可扩展性</strong>：可轻松扩展到数千个节点</li>
+                    <li><strong>容错性</strong>：自动处理节点故障</li>
+                    <li><strong>数据本地性</strong>：在数据所在节点进行计算，减少网络传输</li>
+                    <li><strong>适合批处理</strong>：适用于大规模离线数据处理</li>
+                </ul>
+            </div>
+            
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-thumbs-up"></i> 适用场景</h2>
+                <ul class="key-points">
+                    <li>日志分析</li>
+                    <li>数据挖掘</li>
+                    <li>搜索引擎索引构建</li>
+                    <li>机器学习训练</li>
+                    <li>数据仓库ETL</li>
+                </ul>
+            </div>
+            
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-thumbs-down"></i> 不适用场景</h2>
+                <ul class="key-points">
+                    <li>实时数据处理</li>
+                    <li>迭代计算（如图计算）</li>
+                    <li>低延迟查询</li>
+                    <li>流式数据处理</li>
+                </ul>
+            </div>
+            
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-history"></i> 发展历程</h2>
+                <p><strong>2004年</strong>：Google发表MapReduce论文</p>
+                <p><strong>2006年</strong>：Apache Hadoop实现MapReduce</p>
+                <p><strong>2010年后</strong>：Spark等更高效的计算框架出现</p>
+                <p><strong>现今</strong>：MapReduce仍是Hadoop核心组件，用于特定场景</p>
+            </div>
+        </aside>
+    </div>
+    
+    <footer>
+        <p>MapReduce工作原理详解 | 设计用于教学目的 | 基于Google MapReduce论文和Apache Hadoop实现</p>
+        <p>© 2026 大数据学习平台 | 元宝@腾讯</p>
+    </footer>
+    
+    <script>
+        // 手风琴效果
+        function toggleAccordion(header) {
+            const content = header.nextElementSibling;
+            const icon = header.querySelector('.fa-chevron-down');
+            
+            // 切换当前项
+            header.classList.toggle('active');
+            content.classList.toggle('active');
+            
+            // 更新图标
+            if (content.classList.contains('active')) {
+                icon.classList.remove('fa-chevron-down');
+                icon.classList.add('fa-chevron-up');
+            } else {
+                icon.classList.remove('fa-chevron-up');
+                icon.classList.add('fa-chevron-down');
+            }
+            
+            // 关闭其他展开的项
+            const allHeaders = document.querySelectorAll('.accordion-header');
+            allHeaders.forEach(otherHeader => {
+                if (otherHeader !== header) {
+                    const otherContent = otherHeader.nextElementSibling;
+                    const otherIcon = otherHeader.querySelector('.fa-chevron-down, .fa-chevron-up');
+                    
+                    if (otherHeader.classList.contains('active')) {
+                        otherHeader.classList.remove('active');
+                        otherContent.classList.remove('active');
+                        otherIcon.classList.remove('fa-chevron-up');
+                        otherIcon.classList.add('fa-chevron-down');
+                    }
+                }
+            });
+        }
+        
+        // 默认展开第一个手风琴
+        document.addEventListener('DOMContentLoaded', function() {
+            const firstHeader = document.querySelector('.accordion-header');
+            if (firstHeader) {
+                toggleAccordion(firstHeader);
+            }
+        });
+    </script>
+</body>
+</html>

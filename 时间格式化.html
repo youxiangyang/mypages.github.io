@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unix时间戳转换工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: white;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            background: #f8f9fa;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            color: #666;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .mode-selector {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 25px;
+            gap: 5px;
+        }
+
+        .mode-btn {
+            padding: 10px 20px;
+            border: 1px solid #ccc;
+            background: #f8f9fa;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .mode-btn.active {
+            background: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+
+        .converter-section {
+            display: none;
+        }
+
+        .converter-section.active {
+            display: block;
+        }
+
+        .single-converter {
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+
+        .convert-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .convert-btn:hover {
+            background: #0056b3;
+        }
+
+        .result {
+            background: #e8f5e8;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            border-left: 3px solid #28a745;
+        }
+
+        .batch-converter {
+            margin-bottom: 25px;
+        }
+
+        .batch-input {
+            width: 100%;
+            height: 120px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            margin-bottom: 10px;
+        }
+
+        .batch-input:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            background: #f8f9fa;
+            color: #333;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: #28a745;
+            color: white;
+            border-color: #28a745;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+            border-color: #6c757d;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #007bff;
+            color: #007bff;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .batch-result {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+        }
+
+        .quick-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .quick-action-btn {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .quick-action-btn:hover {
+            background: #e9ecef;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 15px;
+            color: #666;
+            font-size: 0.9em;
+            border-top: 1px solid #dee2e6;
+        }
+
+        @media (max-width: 768px) {
+            .input-row {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Unix时间戳转换工具</h1>
+            <p>支持单个转换和批量处理，满足不同使用场景</p>
+        </div>
+        
+        <div class="content">
+            <div class="quick-actions">
+                <button class="quick-action-btn" onclick="setCurrentTime()">当前时间</button>
+                <button class="quick-action-btn" onclick="setNowTimestamp()">当前时间戳</button>
+                <button class="quick-action-btn" onclick="setExampleUnix()">示例时间戳</button>
+                <button class="quick-action-btn" onclick="setExampleDate()">示例日期</button>
+            </div>
+            
+            <div class="mode-selector">
+                <button class="mode-btn active" onclick="switchMode('single')">单个转换</button>
+                <button class="mode-btn" onclick="switchMode('batch')">批量转换</button>
+            </div>
+            
+            <div id="single-converter" class="converter-section active">
+                <div class="single-converter">
+                    <div class="input-group">
+                        <label>输入时间戳或日期：</label>
+                        <div class="input-row">
+                            <input type="text" id="single-input" class="input-field" placeholder="输入Unix时间戳或标准日期格式，如：1609459200 或 2021-01-01 00:00:00">
+                            <button class="convert-btn" onclick="convertSingle()">转换</button>
+                        </div>
+                    </div>
+                    
+                    <div id="single-result" class="result" style="display: none;">
+                        <strong>转换结果：</strong>
+                        <span id="single-result-text"></span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="batch-converter" class="converter-section">
+                <div class="batch-converter">
+                    <div class="input-group">
+                        <label>输入多行时间戳或日期（每行一个）：</label>
+                        <textarea id="batch-input" class="batch-input" placeholder="支持多种格式，每行一个：
+1609459200
+2021-01-01 00:00:00
+1640995200
+2022-01-01 00:00:00"></textarea>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="convertBatch()">批量转换</button>
+                        <button class="btn btn-secondary" onclick="clearBatch()">清空</button>
+                        <button class="btn btn-outline" onclick="copyResult()">复制结果</button>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>转换结果：</label>
+                        <div id="batch-result" class="batch-result">转换结果将显示在这里...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Unix时间戳转换工具 | 支持10位和13位时间戳 | 自动识别输入格式</p>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'single';
+
+        function switchMode(mode) {
+            currentMode = mode;
+            
+            // 更新按钮状态
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // 切换显示的转换器
+            document.querySelectorAll('.converter-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(`${mode}-converter`).classList.add('active');
+        }
+
+        function setCurrentTime() {
+            const now = new Date();
+            const timeStr = now.getFullYear() + '-' + 
+                           String(now.getMonth() + 1).padStart(2, '0') + '-' + 
+                           String(now.getDate()).padStart(2, '0') + ' ' +
+                           String(now.getHours()).padStart(2, '0') + ':' + 
+                           String(now.getMinutes()).padStart(2, '0') + ':' + 
+                           String(now.getSeconds()).padStart(2, '0');
+            document.getElementById('single-input').value = timeStr;
+        }
+
+        function setNowTimestamp() {
+            const timestamp = Math.floor(Date.now() / 1000);
+            document.getElementById('single-input').value = timestamp;
+        }
+
+        function setExampleUnix() {
+            document.getElementById('single-input').value = '1609459200';
+        }
+
+        function setExampleDate() {
+            document.getElementById('single-input').value = '2021-01-01 00:00:00';
+        }
+
+        function convertSingle() {
+            const input = document.getElementById('single-input').value.trim();
+            if (!input) {
+                alert('请输入时间戳或日期');
+                return;
+            }
+
+            try {
+                let result = convertTime(input);
+                document.getElementById('single-result-text').textContent = result;
+                document.getElementById('single-result').style.display = 'block';
+            } catch (error) {
+                alert('转换失败：' + error.message);
+            }
+        }
+
+        function convertBatch() {
+            const input = document.getElementById('batch-input').value.trim();
+            if (!input) {
+                alert('请输入要转换的时间戳或日期');
+                return;
+            }
+
+            const lines = input.split('\n');
+            let results = [];
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (line) {
+                    try {
+                        let result = convertTime(line);
+                        results.push(`${line} -> ${result}`);
+                    } catch (error) {
+                        results.push(`${line} -> 转换失败: ${error.message}`);
+                    }
+                }
+            }
+
+            document.getElementById('batch-result').textContent = results.join('\n');
+        }
+
+        function convertTime(input) {
+            // 检查是否为数字（时间戳）
+            if (/^\d+$/.test(input)) {
+                const num = parseInt(input);
+                
+                // 判断是10位还是13位时间戳
+                let timestamp;
+                if (input.length === 13) {
+                    timestamp = num;
+                } else if (input.length === 10) {
+                    timestamp = num * 1000;
+                } else {
+                    throw new Error('时间戳长度应为10位或13位');
+                }
+                
+                const date = new Date(timestamp);
+                if (isNaN(date.getTime())) {
+                    throw new Error('无效的时间戳');
+                }
+                
+                return formatDate(date);
+            } else {
+                // 尝试解析日期字符串
+                const date = new Date(input);
+                if (isNaN(date.getTime())) {
+                    throw new Error('无法解析日期格式');
+                }
+                
+                // 返回对应的Unix时间戳
+                return Math.floor(date.getTime() / 1000);
+            }
+        }
+
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            const seconds = String(date.getSeconds()).padStart(2, '0');
+            
+            return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+        }
+
+        function clearBatch() {
+            document.getElementById('batch-input').value = '';
+            document.getElementById('batch-result').textContent = '转换结果将显示在这里...';
+        }
+
+        function copyResult() {
+            const resultText = document.getElementById('batch-result').textContent;
+            navigator.clipboard.writeText(resultText)
+                .then(() => {
+                    alert('结果已复制到剪贴板！');
+                })
+                .catch(err => {
+                    console.error('复制失败:', err);
+                    // 降级方案：使用execCommand
+                    const textArea = document.createElement('textarea');
+                    textArea.value = resultText;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    alert('结果已复制到剪贴板！');
+                });
+        }
+
+        // 回车键快速转换
+        document.getElementById('single-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                convertSingle();
+            }
+        });
+
+        // 批量输入区域的快捷键
+        document.getElementById('batch-input').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                convertBatch();
+            }
+        });
+    </script>
+</body>
+</html>

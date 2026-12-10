@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多行文本转一行</title>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --border: #e2e5ea;
+    --text: #2d3142;
+    --muted: #8a91a3;
+    --accent: #4c6ef5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px;
+  }
+  .container {
+    width: 100%;
+    max-width: 720px;
+  }
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0 0 24px;
+  }
+  .field { margin-bottom: 20px; }
+  label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  textarea {
+    width: 100%;
+    min-height: 140px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.6;
+    resize: vertical;
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+  }
+  textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  select {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+    color: var(--text);
+  }
+  .btn {
+    padding: 8px 18px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn.secondary {
+    background: #fff;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .row { display: flex; gap: 10px; align-items: center; }
+  #output {
+    min-height: 80px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    background: #fff;
+  }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .extra { width: 120px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>多行文本转一行</h1>
+
+  <div class="field">
+    <label for="input">输入（每行一项）</label>
+    <textarea id="input" placeholder="在此粘贴多行文本，每行一项"></textarea>
+  </div>
+
+  <div class="controls">
+    <label style="margin:0;">模式</label>
+    <select id="mode">
+      <option value="plain">普通拼接</option>
+      <option value="quote">'A','B' 单引号包裹</option>
+    </select>
+    <label style="margin:0 0 0 12px;">分隔符</label>
+    <select id="separator">
+      <option value=",">逗号 ,</option>
+      <option value="|">竖线 |</option>
+      <option value=";">分号 ;</option>
+      <option value=" ">空格</option>
+      <option value="\n">换行（保留）</option>
+      <option value="__custom__">自定义…</option>
+    </select>
+    <input id="customSep" class="extra" type="text" placeholder="自定义" style="display:none; padding:8px 12px; border:1px solid var(--border); border-radius:8px; font-size:14px;">
+    <div class="row" style="margin-left:auto;">
+      <button class="btn" id="convert">转换</button>
+      <button class="btn secondary" id="copy">复制</button>
+      <button class="btn secondary" id="clear">清空</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="output">输出</label>
+    <textarea id="output" readonly></textarea>
+    <div class="hint">空行会被自动忽略。</div>
+  </div>
+</div>
+
+<script>
+  const input = document.getElementById('input');
+  const output = document.getElementById('output');
+  const sepSel = document.getElementById('separator');
+  const customSep = document.getElementById('customSep');
+  const modeSel = document.getElementById('mode');
+
+  sepSel.addEventListener('change', () => {
+    customSep.style.display = sepSel.value === '__custom__' ? 'block' : 'none';
+    update();
+  });
+  modeSel.addEventListener('change', update);
+  customSep.addEventListener('input', update);
+  input.addEventListener('input', update);
+
+  function getSep() {
+    const v = sepSel.value;
+    if (v === '__custom__') return customSep.value;
+    if (v === '\\n') return '\n';
+    return v;
+  }
+
+  function update() {
+    const lines = input.value
+      .split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(l => l.length > 0);
+    const sep = getSep();
+    let result;
+    if (modeSel.value === 'quote') {
+      result = lines.map(l => "'" + l + "'").join(sep);
+    } else {
+      result = lines.join(sep);
+    }
+    output.value = result;
+  }
+
+  document.getElementById('convert').addEventListener('click', update);
+  document.getElementById('clear').addEventListener('click', () => {
+    input.value = '';
+    output.value = '';
+  });
+  document.getElementById('copy').addEventListener('click', async () => {
+    if (!output.value) return;
+    try {
+      await navigator.clipboard.writeText(output.value);
+    } catch (e) {
+      output.select();
+      document.execCommand('copy');
+    }
+  });
+
+  update();
+</script>
+</body>
+</html>
